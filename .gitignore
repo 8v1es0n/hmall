@@ -1,0 +1,11 @@
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Build output
+target/
+
+# Logs
+logs/
+*.log
