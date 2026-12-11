@@ -5,12 +5,17 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.hmall</groupId>
-    <artifactId>hmall</artifactId>
+    <artifactId>hmall-micro</artifactId>
     <packaging>pom</packaging>
     <version>1.0.0</version>
     <modules>
         <module>hm-common</module>
-        <module>hm-service</module>
+        <module>hm-api</module>
+        <module>hm-item</module>
+        <module>hm-cart</module>
+        <module>hm-user</module>
+        <module>hm-trade</module>
+        <module>hm-pay</module>
     </modules>
 
     <parent>
