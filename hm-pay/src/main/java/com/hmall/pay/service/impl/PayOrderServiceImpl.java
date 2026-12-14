@@ -1,5 +1,6 @@
 package com.hmall.pay.service.impl;
 
+import com.hmall.common.utils.UserContext;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -114,8 +115,7 @@ public class PayOrderServiceImpl extends ServiceImpl<PayOrderMapper, PayOrder> i
         // 2.初始化数据
         payOrder.setPayOverTime(LocalDateTime.now().plusMinutes(120L));
         payOrder.setStatus(PayStatus.WAIT_BUYER_PAY.getValue());
-        // TODO 实现网关后修改为 UserContext.getUser()
-        payOrder.setBizUserId(1L);
+        payOrder.setBizUserId(UserContext.getUser());
         return payOrder;
     }
 

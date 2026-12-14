@@ -1,5 +1,6 @@
 package com.hmall.trade.service.impl;
 
+import com.hmall.common.utils.UserContext;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.hmall.api.cart.CartClient;
 import com.hmall.api.item.ItemClient;
@@ -62,8 +63,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         order.setTotalFee(total);
         // 1.5.其它属性
         order.setPaymentType(orderFormDTO.getPaymentType());
-        // TODO 实现网关后修改为 UserContext.getUser()
-        order.setUserId(1L);
+        order.setUserId(UserContext.getUser());
         order.setStatus(1);
         // 1.6.将Order写入数据库order表中
         save(order);

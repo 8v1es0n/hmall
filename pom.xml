@@ -16,6 +16,7 @@
         <module>hm-user</module>
         <module>hm-trade</module>
         <module>hm-pay</module>
+        <module>hm-gateway</module>
     </modules>
 
     <parent>

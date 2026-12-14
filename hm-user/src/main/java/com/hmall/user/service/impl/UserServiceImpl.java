@@ -1,5 +1,6 @@
 package com.hmall.user.service.impl;
 
+import com.hmall.common.utils.UserContext;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.hmall.common.exception.BadRequestException;
 import com.hmall.common.exception.BizIllegalException;
@@ -68,8 +69,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     @Transactional
     public void deductMoney(String pw, Integer totalFee) {
         log.info("开始扣款");
-        // TODO 实现网关后修改为 UserContext.getUser()
-        var userId = 1L;
+        var userId = UserContext.getUser();
         // 1.校验密码
         var user = getById(userId);
         if (user == null || !passwordEncoder.matches(pw, user.getPassword())) {
