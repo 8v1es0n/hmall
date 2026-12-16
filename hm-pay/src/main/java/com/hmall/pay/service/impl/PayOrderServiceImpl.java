@@ -4,8 +4,8 @@ import com.hmall.common.utils.UserContext;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.hmall.api.trade.TradeClient;
 import com.hmall.api.user.UserClient;
+import com.hmall.common.constants.MqConstants;
 import com.hmall.common.exception.BizIllegalException;
 import com.hmall.common.utils.BeanUtils;
 import com.hmall.pay.domain.dto.PayApplyDTO;
@@ -16,6 +16,8 @@ import com.hmall.pay.mapper.PayOrderMapper;
 import com.hmall.pay.service.IPayOrderService;
 import io.seata.spring.annotation.GlobalTransactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -27,13 +29,14 @@ import java.time.LocalDateTime;
  *
  * @author 黑马程序员
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PayOrderServiceImpl extends ServiceImpl<PayOrderMapper, PayOrder> implements IPayOrderService {
 
     private final UserClient userClient;
 
-    private final TradeClient tradeClient;
+    private final RabbitTemplate rabbitTemplate;
 
     @Override
     public String applyPayOrder(PayApplyDTO applyDTO) {
@@ -60,8 +63,16 @@ public class PayOrderServiceImpl extends ServiceImpl<PayOrderMapper, PayOrder> i
         if (!success) {
             throw new BizIllegalException("交易已支付或关闭！");
         }
-        // 5.修改订单状态（通过Feign远程调用trade-service）
-        tradeClient.markOrderPaySuccess(po.getBizOrderNo());
+        // 5.发送消息通知交易服务修改订单状态
+        try {
+            rabbitTemplate.convertAndSend(
+                    MqConstants.PAY_EXCHANGE_NAME,
+                    MqConstants.PAY_SUCCESS_KEY,
+                    po.getBizOrderNo()
+            );
+        } catch (Exception e) {
+            log.error("发送支付成功消息失败，订单id：{}", po.getBizOrderNo(), e);
+        }
     }
 
     public boolean markPayOrderSuccess(Long id, LocalDateTime successTime) {

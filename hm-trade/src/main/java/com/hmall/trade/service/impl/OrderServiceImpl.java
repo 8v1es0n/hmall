@@ -2,10 +2,11 @@ package com.hmall.trade.service.impl;
 
 import com.hmall.common.utils.UserContext;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.hmall.api.cart.CartClient;
 import com.hmall.api.item.ItemClient;
 import com.hmall.api.item.dto.ItemDTO;
 import com.hmall.api.item.dto.OrderDetailDTO;
+import com.hmall.common.constants.MqConstants;
+import com.hmall.common.domain.OrderCreateMessage;
 import com.hmall.common.exception.BadRequestException;
 import com.hmall.trade.domain.dto.OrderFormDTO;
 import com.hmall.trade.domain.po.Order;
@@ -15,6 +16,8 @@ import com.hmall.trade.service.IOrderDetailService;
 import com.hmall.trade.service.IOrderService;
 import io.seata.spring.annotation.GlobalTransactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,13 +34,14 @@ import java.util.stream.Collectors;
  *
  * @author 黑马程序员
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements IOrderService {
 
     private final ItemClient itemClient;
     private final IOrderDetailService detailService;
-    private final CartClient cartClient;
+    private final RabbitTemplate rabbitTemplate;
 
     @Override
     @GlobalTransactional(rollbackFor = Exception.class)
@@ -72,15 +76,25 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         List<OrderDetail> details = buildDetails(order.getId(), items, itemNumMap);
         detailService.saveBatch(details);
 
-        // 3.清理购物车商品（通过Feign远程调用cart-service）
-        cartClient.deleteCartItemByIds(itemIds);
-
-        // 4.扣减库存（通过Feign远程调用hm-item）
+        // 3.扣减库存（通过Feign远程调用hm-item）
         try {
             itemClient.deductStock(detailDTOS);
         } catch (Exception e) {
             throw new RuntimeException("扣减库存失败！", e);
         }
+
+        // 4.下单成功，发送消息通知购物车服务清理已下单商品
+        try {
+            var message = new OrderCreateMessage(UserContext.getUser(), new ArrayList<>(itemIds));
+            rabbitTemplate.convertAndSend(
+                    MqConstants.TRADE_EXCHANGE_NAME,
+                    MqConstants.ORDER_CREATE_KEY,
+                    message
+            );
+        } catch (Exception e) {
+            log.error("发送清理购物车消息失败，订单id：{}", order.getId(), e);
+        }
+
         return order.getId();
     }
 

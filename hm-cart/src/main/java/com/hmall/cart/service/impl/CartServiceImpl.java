@@ -101,10 +101,19 @@ public class CartServiceImpl extends ServiceImpl<CartMapper, Cart> implements IC
     @Override
     @Transactional
     public void removeByItemIds(Collection<Long> itemIds) {
+        removeByItemIds(UserContext.getUser(), itemIds);
+    }
+
+    @Override
+    @Transactional
+    public void removeByItemIds(Long userId, Collection<Long> itemIds) {
+        if (userId == null || CollUtils.isEmpty(itemIds)) {
+            return;
+        }
         // 1.构建删除条件，userId和itemId
         var queryWrapper = new QueryWrapper<Cart>();
         queryWrapper.lambda()
-                .eq(Cart::getUserId, UserContext.getUser())
+                .eq(Cart::getUserId, userId)
                 .in(Cart::getItemId, itemIds);
         // 2.删除
         remove(queryWrapper);
